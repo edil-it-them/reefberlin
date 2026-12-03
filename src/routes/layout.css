@@ -13,6 +13,7 @@
 	--color-link: #4fbcff;
 	--color-field: #272729;
 	--color-bg-secondary: rgb(42, 50, 54);
+	--text-xxs: 0.5rem; /* 10px */
 }
 
 @utility btn {

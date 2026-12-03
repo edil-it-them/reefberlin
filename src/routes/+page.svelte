@@ -16,6 +16,13 @@
   });
   let { data }: PageProps = $props();
 
+  let credit: HTMLElement | undefined = $state();
+  let pastCredit = $state(false);
+  function onScroll() {
+    if (!credit) return;
+    pastCredit = credit.getBoundingClientRect().bottom < window.innerHeight / 2;
+  }
+
   // const OPTIONS = [
   //   { value: "date", label: "Newest" },
   //   { value: "oldest", label: "Oldest" },
@@ -29,11 +36,6 @@
     { value: "comments", label: "Top Memories" },
   ];
 
-  let open = $state(false);
-  // const current = $derived(
-  //   OPTIONS.find((o) => o.value === data.sort) ?? OPTIONS[0],
-  // );
-
   function href(sort: string) {
     const p = new URLSearchParams();
     if (data.query) p.set("q", data.query);
@@ -42,6 +44,8 @@
     return qs ? `/?${qs}` : "/";
   }
 </script>
+
+<svelte:window onscroll={onScroll} />
 
 <Seo
   title="Reef Berlin"
@@ -54,10 +58,6 @@
     name: "Reef Berlin Guestbook",
   }}
 />
-<svelte:window
-  onclick={() => (open = false)}
-  onkeydown={(e) => e.key === "Escape" && (open = false)}
-/>
 
 <CommunityHeader
   bannerUrl={data.site.bannerUrl}
@@ -69,87 +69,60 @@
   class="flex flex-col gap-3 min-[1000px]:grid min-[1000px]:grid-cols-[11rem_minmax(0,1fr)_19rem] min-[1000px]:items-start min-[1000px]:gap-6"
 >
   <div class="order-1 min-[1000px]:col-start-1 min-[1000px]:row-start-1">
-    <SortNav items={MENU} active={data.sort} href={href} />
+    <SortNav items={MENU} active={data.sort} {href} />
   </div>
 
   <!-- Contents on mobile so About sits above the feed and rules below it. -->
   <aside
-    class="contents min-[1000px]:sticky min-[1000px]:top-18 min-[1000px]:col-start-3 min-[1000px]:row-start-1 min-[1000px]:flex min-[1000px]:max-h-[calc(100vh-5.5rem)] min-[1000px]:flex-col min-[1000px]:gap-3 min-[1000px]:overflow-y-auto"
+    class="contents min-[1000px]:sticky min-[1000px]:top-18 min-[1000px]:col-start-3 min-[1000px]:row-start-1 min-[1000px]:flex min-[1000px]:max-h-[calc(100vh-5.5rem)] min-[1000px]:flex-col min-[1000px]:gap-3 min-[1000px]:overflow-y-auto min-[1000px]:h-full"
   >
-    <div class="order-2"><AboutPanel site={data.site} stats={data.stats} /></div>
+    <div class="order-2">
+      <AboutPanel site={data.site} stats={data.stats} />
+    </div>
     <div class="order-3"><RulesCard rules={data.site.rules} /></div>
+    <p
+      bind:this={credit}
+      class="order-4 text-xxs min-[1000px]:text-xs opacity-50 px-4 py-0 transition-opacity duration-300 min-[1000px]:bottom-0 min-[1000px]:absolute {pastCredit
+        ? 'max-[999px]:opacity-0'
+        : ''}"
+    >
+      made with care by <a
+        href="https://edil.dev"
+        class="text-accent hover:underline"
+      >
+        edil.dev
+      </a>
+    </p>
   </aside>
 
-  <div class="order-4 min-w-0 min-[1000px]:col-start-2 min-[1000px]:row-start-1">
-{#if data.query}
-  <h2 class="mb-4 text-sm text-muted">
-    {data.events.length} result{data.events.length === 1 ? "" : "s"} for
-    <span class="text-ink">“{data.query}”</span>
-    · <a href="/" class="text-link hover:underline">clear</a>
-  </h2>
-{/if}
-
-<!-- <div class="relative mb-3">
-  <button
-    type="button"
-    aria-expanded={open}
-    aria-haspopup="true"
-    aria-label="Sort by: {current.label}"
-    class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-bold text-muted transition-colors hover:bg-card-hover {open
-      ? 'bg-card-hover'
-      : ''}"
-    onclick={(e) => {
-      e.stopPropagation();
-      open = !open;
-    }}
+  <div
+    class="order-4 min-w-0 min-[1000px]:col-start-2 min-[1000px]:row-start-1"
   >
-    {current.label}
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden="true"
-      ><path
-        d="M10 13.7a.897.897 0 0 1-.636-.264l-4.6-4.6a.9.9 0 1 1 1.272-1.273L10 11.526l3.964-3.963a.9.9 0 0 1 1.272 1.273l-4.6 4.6A.897.897 0 0 1 10 13.7Z"
-      /></svg
-    >
-  </button>
-  {#if open}
-    <ul
-      class="absolute left-0 z-20 mt-1 w-48 overflow-hidden rounded-md border border-line bg-card py-1 shadow-lg"
-    >
-      <li class="px-3 py-1.5 text-xs font-bold text-muted">Sort by</li>
-      {#each OPTIONS as o (o.value)}
-        <li>
-          <a
-            href={href(o.value)}
-            data-sveltekit-noscroll
-            class="block px-3 py-2 text-sm hover:bg-card-hover {o.value ===
-            data.sort
-              ? 'bg-card-hover font-bold'
-              : ''}"
-          >
-            {o.label}
-          </a>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-</div> -->
-
-<div class="flex flex-col gap-3">
-  {#each data.events as event, index (event.id)}
-    {#if mounted}
-      <div
-        in:fly={{ y: -20, duration: 150, delay: 100 * index, easing: cubicOut }}
-      >
-        <EventCard {event} commentCount={event.commentCount} linked />
-      </div>
+    {#if data.query}
+      <h2 class="mb-4 text-sm text-muted">
+        {data.events.length} result{data.events.length === 1 ? "" : "s"} for
+        <span class="text-ink">“{data.query}”</span>
+        · <a href="/" class="text-link hover:underline">clear</a>
+      </h2>
     {/if}
-  {:else}
-    <p class="card p-6 text-center text-muted">No events found.</p>
-  {/each}
-</div>
+
+    <div class="flex flex-col gap-3">
+      {#each data.events as event, index (event.id)}
+        {#if mounted}
+          <div
+            in:fly={{
+              y: -20,
+              duration: 150,
+              delay: 100 * index,
+              easing: cubicOut,
+            }}
+          >
+            <EventCard {event} commentCount={event.commentCount} linked />
+          </div>
+        {/if}
+      {:else}
+        <p class="card p-6 text-center text-muted">No events found.</p>
+      {/each}
+    </div>
   </div>
 </div>
